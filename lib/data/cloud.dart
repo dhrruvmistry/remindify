@@ -47,7 +47,8 @@ class Cloud extends ChangeNotifier {
     _set(next == null ? SyncState.off : SyncState.working);
     if (next == null) return;
     var first = true;
-    _listening = _reminders.snapshots().listen((snapshot) {
+    // Without metadata changes, Firebase stays silent when the server confirms the saved copy was already right.
+    _listening = _reminders.snapshots(includeMetadataChanges: true).listen((snapshot) {
       final remote = <Reminder>[];
       for (final change in snapshot.docChanges) {
         final data = change.doc.data();
