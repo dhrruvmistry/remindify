@@ -529,11 +529,13 @@ class _ComposeState extends State<Compose> {
               Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Wrap(spacing: 8, runSpacing: 8, children: options)),
             if (extras && !(typing && _focus.hasFocus))
               ConstrainedBox(
+                key: const ValueKey('extras'),
                 constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.24),
-                child: ListView(
-                  shrinkWrap: true,
+                // A plain column: in a lazy list the field would be rebuilt, and lose the keyboard, as steps are added.
+                child: SingleChildScrollView(
+                  reverse: _stepFocus.hasFocus,
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  children: [
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (_showNote) Field(controller: _note, hint: 'Note', lines: 4),
                     if (_showSteps) ...[
                       for (final (i, s) in _steps.indexed)
@@ -546,6 +548,7 @@ class _ComposeState extends State<Compose> {
                         ),
                       const SizedBox(height: 8),
                       TextField(
+                        key: const ValueKey('add step'),
                         controller: _step,
                         focusNode: _stepFocus,
                         style: Type.body.copyWith(color: g.ink),
@@ -566,7 +569,7 @@ class _ComposeState extends State<Compose> {
                         },
                       ),
                     ],
-                  ],
+                  ]),
                 ),
               ),
             Padding(

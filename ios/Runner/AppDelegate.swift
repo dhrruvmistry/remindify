@@ -23,6 +23,36 @@ import flutter_local_notifications
     places = Places.register(self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
+
+  /// The plugin reports a button press as handled straight away, and iOS then freezes a closed app
+  /// before the change is saved. Holding a background task keeps it awake until Dart says it's done.
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    if response.actionIdentifier != UNNotificationDefaultActionIdentifier {
+      ButtonWork.begin()
+    }
+    super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+  }
+}
+
+enum ButtonWork {
+  private static var tasks: [UIBackgroundTaskIdentifier] = []
+
+  static func begin() {
+    let task = UIApplication.shared.beginBackgroundTask(withName: "Notification button") { end() }
+    if task != .invalid { tasks.append(task) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 20) { finish(task) }
+  }
+
+  static func end() { tasks.forEach(finish) }
+
+  private static func finish(_ task: UIBackgroundTaskIdentifier) {
+    guard let i = tasks.firstIndex(of: task) else { return }
+    tasks.remove(at: i)
+    UIApplication.shared.endBackgroundTask(task)
+  }
 }
 
 /// Place search, location reminders and the map.
@@ -30,12 +60,14 @@ final class Places: NSObject, CLLocationManagerDelegate {
   private let location = CLLocationManager()
   private var onPermission: [(Bool) -> Void] = []
   private var onPlace: [(CLLocation?) -> Void] = []
+  private var lastFix: CLLocation?
 
   @discardableResult
   static func register(_ registry: FlutterPluginRegistry) -> Places? {
     guard let registrar = registry.registrar(forPlugin: "RemindifyPlaces") else { return nil }
     let places = Places()
     places.location.delegate = places
+    places.location.desiredAccuracy = kCLLocationAccuracyHundredMeters
     let channel = FlutterMethodChannel(name: "remindify/native", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in places.handle(call, result) }
     registrar.register(MapFactory(registrar.messenger()), withId: "remindify/map")
@@ -45,22 +77,16 @@ final class Places: NSObject, CLLocationManagerDelegate {
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     switch call.method {
     case "search":
-      let request = MKLocalSearch.Request()
-      request.naturalLanguageQuery = call.arguments as? String
-      if let here = location.location {
-        request.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: 30000, longitudinalMeters: 30000)
-      }
-      MKLocalSearch(request: request).start { response, error in
-        if let error = error as? MKError, error.code != .placemarkNotFound {
-          result(FlutterError(code: "search", message: error.localizedDescription, details: nil))
-          return
-        }
-        result((response?.mapItems ?? []).prefix(12).map { Places.describe($0.placemark, name: $0.name) })
+      let text = call.arguments as? String ?? ""
+      if lastFix == nil, location.authorizationStatus == .authorizedWhenInUse || location.authorizationStatus == .authorizedAlways {
+        locate(within: 2.5) { _ in self.search(text, result) }
+      } else {
+        search(text, result)
       }
     case "here":
       allow { allowed in
         guard allowed else { return result(nil) }
-        self.onPlace.append { found in
+        self.locate(within: 10) { found in
           guard let found = found else { return result(nil) }
           CLGeocoder().reverseGeocodeLocation(found) { marks, _ in
             if let mark = marks?.first {
@@ -73,17 +99,62 @@ final class Places: NSObject, CLLocationManagerDelegate {
             }
           }
         }
-        self.location.requestLocation()
       }
     case "allowLocation":
-      allow { result($0) }
+      allow { allowed in
+        // Warms up a position, so searches favour what's nearby.
+        if allowed { self.locate(within: 10) { _ in } }
+        result(allowed)
+      }
     case "watch":
       watch(call.arguments as? [[String: Any]] ?? [], result)
+    case "buttonHandled":
+      ButtonWork.end()
+      result(nil)
     case "openSettings":
       if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
       result(nil)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Nearby matches first, then the wider world, so both the corner shop and a street in another town turn up.
+  private func search(_ text: String, _ result: @escaping FlutterResult) {
+    let wide = MKLocalSearch.Request()
+    wide.naturalLanguageQuery = text
+    var requests = [wide]
+    if #available(iOS 18.0, *), let here = lastFix ?? location.location {
+      let near = MKLocalSearch.Request()
+      near.naturalLanguageQuery = text
+      near.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: 40000, longitudinalMeters: 40000)
+      near.regionPriority = .required
+      wide.region = near.region
+      requests = [near, wide]
+    } else if let here = lastFix ?? location.location {
+      wide.region = MKCoordinateRegion(center: here.coordinate, latitudinalMeters: 40000, longitudinalMeters: 40000)
+    }
+    var found = [[MKMapItem]](repeating: [], count: requests.count)
+    var failure: Error?
+    let group = DispatchGroup()
+    for (i, request) in requests.enumerated() {
+      group.enter()
+      MKLocalSearch(request: request).start { response, error in
+        found[i] = response?.mapItems ?? []
+        if let error = error as? MKError, error.code != .placemarkNotFound { failure = error }
+        group.leave()
+      }
+    }
+    group.notify(queue: .main) {
+      var seen = Set<String>()
+      let items = found.joined().filter { item in
+        let at = item.placemark.coordinate
+        return seen.insert(String(format: "%.4f,%.4f", at.latitude, at.longitude)).inserted
+      }
+      if items.isEmpty, let failure = failure {
+        return result(FlutterError(code: "search", message: failure.localizedDescription, details: nil))
+      }
+      result(items.prefix(15).map { Places.describe($0.placemark, name: $0.name) })
     }
   }
 
@@ -149,9 +220,27 @@ final class Places: NSObject, CLLocationManagerDelegate {
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) { finish(locations.last) }
-  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { finish(nil) }
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    // "Unknown" only means not yet; anything else won't get better by waiting.
+    if (error as? CLError)?.code != .locationUnknown { finish(nil) }
+  }
+
+  /// Takes the first position that arrives. Asking for a single precise one can take ten seconds.
+  private func locate(within seconds: Double, _ done: @escaping (CLLocation?) -> Void) {
+    var answered = false
+    let once: (CLLocation?) -> Void = { found in
+      guard !answered else { return }
+      answered = true
+      done(found)
+    }
+    onPlace.append(once)
+    location.startUpdatingLocation()
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { once(self.lastFix) }
+  }
 
   private func finish(_ found: CLLocation?) {
+    if let found = found { lastFix = found }
+    location.stopUpdatingLocation()
     let waiting = onPlace
     onPlace = []
     waiting.forEach { $0(found) }

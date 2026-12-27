@@ -37,7 +37,9 @@ class _PlacePageState extends State<PlacePage> {
   @override
   void initState() {
     super.initState();
-    if (widget.query.isNotEmpty) _search(widget.query);
+    Native.allowLocation().then((_) {
+      if (mounted && widget.query.isNotEmpty) _search(widget.query);
+    });
   }
 
   @override

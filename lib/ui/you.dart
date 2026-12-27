@@ -128,7 +128,22 @@ class _YouPageState extends State<YouPage> with WidgetsBindingObserver {
                   onTap: null,
                 ),
                 SheetRow('Sign out', detail: 'Removes reminders from this phone. They stay in your account', icon: Icons.logout_rounded, onTap: () async {
-                  final problem = await kit.cloud.signOut();
+                  var keep = false;
+                  if (!await kit.cloud.allSent) {
+                    if (!context.mounted) return;
+                    final go = await openSheet<bool>(
+                      context,
+                      title: 'Not everything is backed up',
+                      builder: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text('Some changes haven\'t reached your account. You can sign out and keep your reminders on this phone.', style: Type.body.copyWith(color: Ground.of(context).ink)),
+                        const SizedBox(height: 18),
+                        BigButton('Sign out and keep them here', onTap: () => Navigator.pop(context, true)),
+                      ]),
+                    );
+                    if (go != true) return;
+                    keep = true;
+                  }
+                  final problem = await kit.cloud.signOut(keep: keep);
                   if (problem != null && context.mounted) toast(context, problem, above: 24);
                 }),
                 SheetRow('Delete account', detail: 'Erases the backup. Reminders stay on this phone', icon: Icons.delete_outline_rounded, color: g.late, onTap: () => _delete(context, kit.cloud)),

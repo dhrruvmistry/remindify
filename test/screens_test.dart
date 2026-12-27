@@ -57,6 +57,22 @@ void main() {
     expect((made.due, made.list), (DateTime(2026, 6, 12, 18), 'Family'));
   });
 
+  testWidgets('steps can be typed one after another', (tester) async {
+    final rig = await pumpPage(tester, thursday, page: const Compose());
+    await tester.enterText(find.byType(TextField).first, 'Pack');
+    await tester.tap(find.text('Steps'));
+    await tester.pumpFrames(tester.widget(find.byKey(const Key('shot'))), const Duration(milliseconds: 300));
+    for (final s in ['Socks', 'Charger', 'Book']) {
+      expect(tester.testTextInput.hasAnyClients, true);
+      tester.testTextInput.enterText(s);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('Save for any time'));
+    await tester.pump();
+    expect(rig.store.open.singleWhere((r) => r.title == 'Pack').steps.map((s) => s.text), ['Socks', 'Charger', 'Book']);
+  });
+
   testWidgets('ticking and undoing', (tester) async {
     final rig = await pumpPage(tester, thursday);
     final before = rig.store.open.length;

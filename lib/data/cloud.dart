@@ -24,6 +24,10 @@ class Cloud extends ChangeNotifier {
   Future<void> start() async {
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      if (kDebugMode && const bool.fromEnvironment('EMULATOR')) {
+        await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
+        FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
+      }
       _signedIn ??= FirebaseAuth.instance.authStateChanges().listen(_onUser);
       store.onLocalChange = _push;
     } catch (e) {
@@ -100,12 +104,21 @@ class Cloud extends ChangeNotifier {
 
   Future<String?> resetPassword(String email) => _try(() => FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim()));
 
-  /// Reminders leave this phone and stay in the account, so nothing unsent may be left behind.
-  Future<String?> signOut() => _try(() async {
-        if (state == SyncState.failed) throw FirebaseAuthException(code: 'unsent');
-        await FirebaseFirestore.instance.waitForPendingWrites().timeout(const Duration(seconds: 8), onTimeout: () => throw FirebaseAuthException(code: 'unsent'));
+  /// Whether everything on this phone has reached the account.
+  Future<bool> get allSent async {
+    if (state == SyncState.failed) return false;
+    try {
+      await FirebaseFirestore.instance.waitForPendingWrites().timeout(const Duration(seconds: 6));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Reminders leave this phone and stay in the account. [keep] leaves them here too, for when some couldn't be sent.
+  Future<String?> signOut({required bool keep}) => _try(() async {
         await FirebaseAuth.instance.signOut();
-        store.clear();
+        if (!keep) store.clear();
       });
 
   Future<String?> deleteAccount(String password) => _try(() async {
@@ -135,7 +148,6 @@ class Cloud extends ChangeNotifier {
         'invalid-email' => 'Check the email address.',
         'network-request-failed' => 'No connection. Try again when you\'re online.',
         'too-many-requests' => 'Too many tries. Wait a few minutes.',
-        'unsent' => 'Some changes haven\'t been backed up yet. Connect to the internet, then sign out.',
         _ => 'That didn\'t work (${e.code}). Try again.',
       };
     } catch (e) {

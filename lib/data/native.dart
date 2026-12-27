@@ -42,5 +42,10 @@ abstract final class Native {
     ]);
   }
 
+  /// Tells iOS a notification button's work is saved, so it can put the app back to sleep.
+  static Future<void> buttonHandled() async {
+    if (Platform.isIOS) await _channel.invokeMethod<void>('buttonHandled');
+  }
+
   static Future<void> openSettings() => _channel.invokeMethod<void>('openSettings');
 }

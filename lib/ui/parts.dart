@@ -23,6 +23,7 @@ class _PressState extends State<Press> {
 
   @override
   Widget build(BuildContext context) => Semantics(
+        container: true,
         button: true,
         enabled: widget.onTap != null,
         selected: widget.selected,

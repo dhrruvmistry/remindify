@@ -4,6 +4,14 @@ A reminders app where your day is a sky. Reminders sit along the sun's path, and
 
 Built with Flutter. Made for iPhone first; Android has everything except place reminders.
 
+<p>
+  <img src="docs/day.png" width="19%" alt="The day view in the afternoon">
+  <img src="docs/dusk.png" width="19%" alt="The same day at dusk">
+  <img src="docs/night.png" width="19%" alt="The same day at night">
+  <img src="docs/new.png" width="19%" alt="Typing a new reminder">
+  <img src="docs/place.png" width="19%" alt="Choosing a place on the map">
+</p>
+
 ## What it does
 
 - **Type or say it.** "Call mum tomorrow at 6pm every week #family" sets the day, time, repeat and list. The words it understood are underlined as you type.
@@ -41,6 +49,10 @@ flutter run
 ```
 
 On your own iPhone, open `ios/Runner.xcworkspace`, choose your team under Signing & Capabilities, then run with `flutter run --release`.
+
+## Accounts
+
+Backup uses Firebase. The database only accepts it once `firestore.rules` is published: Firebase console, Firestore Database, Rules, paste, Publish.
 
 ## Tests
 

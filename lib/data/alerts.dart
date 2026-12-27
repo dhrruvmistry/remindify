@@ -207,6 +207,14 @@ Future<void> _schedule(FlutterLocalNotificationsPlugin plugin, Store store) asyn
 Future<void> notificationButton(NotificationResponse response) async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
+  try {
+    await _press(response);
+  } finally {
+    await Native.buttonHandled();
+  }
+}
+
+Future<void> _press(NotificationResponse response) async {
   final (id, rang) = _read(response.payload);
   final action = response.actionId;
   if (id == null || action == null) return;

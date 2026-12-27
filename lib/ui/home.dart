@@ -128,7 +128,7 @@ class HomeState extends State<Home> with SingleTickerProviderStateMixin {
       toast(context, 'Deleted ${saved.title}', undo: () => _store.put(edit!));
     } else if (edit == null) {
       final at = saved.due;
-      toast(context, at != null ? 'Set for ${whenText(context, at, _store.clock())}' : saved.place != null ? 'Set for ${saved.place!.label.toLowerCase()}' : 'Saved', undo: () => _store.delete(saved));
+      toast(context, at != null ? 'Set for ${whenText(context, at, _store.clock())}' : saved.place != null ? 'Set for ${saved.place!.leaving ? 'leaving' : 'arriving at'} ${saved.place!.name}' : 'Saved', undo: () => _store.delete(saved));
     }
   }
 
