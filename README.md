@@ -4,9 +4,9 @@ A reminders app where your day is a sky. Reminders sit along the sun's path, and
 
 Built with Flutter. Made for iPhone first; Android has everything except place reminders.
 
-[![Remindify film](docs/preview.webp)](docs/remindify.mp4)
+[![Remindify film](docs/preview.webp)](https://dhrruvmistry.github.io/remindify/)
 
-**[Watch the full film with sound](docs/remindify.mp4)** (42 seconds)
+**[Watch the full film with sound](https://dhrruvmistry.github.io/remindify/)** (42 seconds)
 
 <p>
   <img src="docs/day.png" width="19%" alt="The day view in the afternoon">
