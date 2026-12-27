@@ -56,7 +56,7 @@ On your own iPhone, open `ios/Runner.xcworkspace`, choose your team under Signin
 
 ## Accounts
 
-Backup uses Firebase. The database only accepts it once `firestore.rules` is published: Firebase console, Firestore Database, Rules, paste, Publish.
+Backup uses Firebase. `firestore.rules` lets each person read and write only their own reminders. To use a Firebase project of your own, change `lib/data/firebase_options.dart` and `.firebaserc`, turn on email sign-in, then run `firebase deploy --only firestore`.
 
 ## Tests
 
