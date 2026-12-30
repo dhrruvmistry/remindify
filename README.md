@@ -4,6 +4,8 @@ A reminders app where your day is a sky. Reminders sit along the sun's path, and
 
 Built with Flutter. Made for iPhone first; Android has everything except place reminders.
 
+**[Try it in your browser](https://remindify-sky.vercel.app)**, no account needed.
+
 [![Remindify film](docs/preview.webp)](https://dhrruvmistry.github.io/remindify/)
 
 **[Watch the full film with sound](https://dhrruvmistry.github.io/remindify/)** (42 seconds)
@@ -36,8 +38,8 @@ Built with Flutter. Made for iPhone first; Android has everything except place r
 | Reading sentences | `lib/logic/parser.dart` | Plain Dart, no network. Words such as "sun" and "may" are left alone unless they are clearly dates. |
 | Repeats | `lib/model/reminder.dart` | Works in clock time, so 7:00 stays 7:00 when the clocks change. |
 | Choosing notifications | `lib/logic/plan.dart` | An iPhone holds 64 waiting notifications and silently drops the rest. This picks the nearest ones and gives every reminder one before any gets a second. |
-| Saving | `lib/data/store.dart` | One file, written beside the old one and swapped, so a crash can't leave half a file. |
-| Lock-screen buttons | `lib/data/alerts.dart` | If the app is running it makes the change itself. If not, a background task does. |
+| Saving | `lib/data/store.dart` | On a phone, one file, written beside the old one and swapped, so a crash can't leave half a file. |
+| Lock-screen buttons | `lib/data/alerts_phone.dart` | If the app is running it makes the change itself. If not, a background task does. |
 | Accounts | `lib/data/cloud.dart` | Firebase. The newest version of each reminder wins, and deletions travel too. |
 | Places and maps | `ios/Runner/AppDelegate.swift` | Apple's own search, maps and location notifications. |
 | The sky | `lib/ui/sky.dart` | One painter, drawn from the hour of the day. |
@@ -52,7 +54,15 @@ cd ios && pod install && cd ..
 flutter run
 ```
 
+For the web version, run `flutter run -d chrome`. `./deploy-web.sh` publishes it to Vercel.
+
 On your own iPhone, open `ios/Runner.xcworkspace`, choose your team under Signing & Capabilities, then run with `flutter run --release`.
+
+## The web version
+
+The same app, with three phone parts swapped out: `lib/data/file_web.dart` saves in the browser's storage, `lib/data/alerts_web.dart` shows the notifications, and `web/index.html` draws the phone around it on a wide screen.
+
+A web page can't leave notifications waiting, so reminders ring only while the page is open. Place reminders and lock-screen buttons are only in the phone app.
 
 ## Accounts
 

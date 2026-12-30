@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -12,6 +13,8 @@ import 'look.dart';
 import 'parts.dart';
 import 'row.dart';
 import 'sky.dart';
+
+const _device = kIsWeb ? 'browser' : 'phone';
 
 /// What you've finished, and the settings.
 class YouPage extends StatefulWidget {
@@ -92,8 +95,14 @@ class _YouPageState extends State<YouPage> with WidgetsBindingObserver {
               const SizedBox(height: 26),
               Semantics(header: true, child: Text('Notifications', style: Type.heading.copyWith(color: g.ink))),
               if (_allowed == false)
-                SheetRow('Notifications are off', detail: 'Reminders can\'t reach you until they\'re on', icon: Icons.notifications_off_outlined, color: g.late, onTap: () async {
-                  if (!await kit.alerts.allow()) await Native.openSettings();
+                SheetRow('Notifications are off', detail: kIsWeb ? 'Turn them on to hear reminders while this page is open' : 'Reminders can\'t reach you until they\'re on', icon: Icons.notifications_off_outlined, color: g.late, onTap: () async {
+                  if (!await kit.alerts.allow()) {
+                    if (!kIsWeb) {
+                      await Native.openSettings();
+                    } else if (context.mounted) {
+                      toast(context, 'Allow notifications for this site in your browser\'s settings', above: 24);
+                    }
+                  }
                   await _check();
                 }),
               SheetRow(
@@ -127,7 +136,7 @@ class _YouPageState extends State<YouPage> with WidgetsBindingObserver {
                   icon: kit.cloud.state == SyncState.failed ? Icons.cloud_off_rounded : Icons.cloud_done_outlined,
                   onTap: null,
                 ),
-                SheetRow('Sign out', detail: 'Removes reminders from this phone. They stay in your account', icon: Icons.logout_rounded, onTap: () async {
+                SheetRow('Sign out', detail: 'Removes reminders from this $_device. They stay in your account', icon: Icons.logout_rounded, onTap: () async {
                   var keep = false;
                   if (!await kit.cloud.allSent) {
                     if (!context.mounted) return;
@@ -135,7 +144,7 @@ class _YouPageState extends State<YouPage> with WidgetsBindingObserver {
                       context,
                       title: 'Not everything is backed up',
                       builder: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('Some changes haven\'t reached your account. You can sign out and keep your reminders on this phone.', style: Type.body.copyWith(color: Ground.of(context).ink)),
+                        Text('Some changes haven\'t reached your account. You can sign out and keep your reminders on this $_device.', style: Type.body.copyWith(color: Ground.of(context).ink)),
                         const SizedBox(height: 18),
                         BigButton('Sign out and keep them here', onTap: () => Navigator.pop(context, true)),
                       ]),
@@ -146,10 +155,10 @@ class _YouPageState extends State<YouPage> with WidgetsBindingObserver {
                   final problem = await kit.cloud.signOut(keep: keep);
                   if (problem != null && context.mounted) toast(context, problem, above: 24);
                 }),
-                SheetRow('Delete account', detail: 'Erases the backup. Reminders stay on this phone', icon: Icons.delete_outline_rounded, color: g.late, onTap: () => _delete(context, kit.cloud)),
+                SheetRow('Delete account', detail: 'Erases the backup. Reminders stay on this $_device', icon: Icons.delete_outline_rounded, color: g.late, onTap: () => _delete(context, kit.cloud)),
               ],
               const SizedBox(height: 26),
-              Text('Remindify works without an account or a connection. Place search and maps come from Apple.', style: Type.small.copyWith(color: g.faint)),
+              Text(kIsWeb ? 'This is the web version. Reminders are saved in this browser and ring only while the page is open. Place reminders and lock-screen buttons are in the phone app.' : 'Remindify works without an account or a connection. Place search and maps come from Apple.', style: Type.small.copyWith(color: g.faint)),
             ]),
           ),
         );

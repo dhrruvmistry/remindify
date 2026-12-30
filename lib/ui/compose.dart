@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/services.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -170,7 +171,9 @@ class _ComposeState extends State<Compose> {
     }
     if (!mounted) return;
     if (!ready) {
-      setState(() => _voiceProblem = 'Voice needs the microphone and speech recognition. Allow both in Settings, or type instead.');
+      setState(() => _voiceProblem = kIsWeb
+          ? 'Voice needs the microphone and a browser that can listen, such as Chrome. You can type instead.'
+          : 'Voice needs the microphone and speech recognition. Allow both in Settings, or type instead.');
       return;
     }
     HapticFeedback.mediumImpact();

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' if (dart.library.js_interop) 'file_web.dart';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -40,7 +40,7 @@ class Settings {
       );
 }
 
-/// Every reminder, kept in one file on the phone. Works with no account and no connection.
+/// Every reminder, kept in one file on the phone, or in the browser's storage on the web. Works with no account and no connection.
 class Store extends ChangeNotifier {
   Store(this.file, {DateTime Function()? clock}) : clock = clock ?? DateTime.now;
 

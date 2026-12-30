@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/store.dart';
+import '../logic/sample.dart';
 import '../main.dart';
 import 'look.dart';
 import 'parts.dart';
@@ -35,7 +38,11 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
   Future<void> _go({required bool ask}) async {
     final kit = Kit.of(context);
     setState(() => _busy = true);
-    if (ask) await kit.alerts.allow();
+    if (kIsWeb) {
+      if (ask) kit.store.putAll(sampleDay(kit.store.clock(), Store.newId));
+    } else if (ask) {
+      await kit.alerts.allow();
+    }
     kit.store.change(kit.store.settings.copyWith(welcomed: true));
   }
 
@@ -74,14 +81,14 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
                     Padding(
                       padding: EdgeInsets.fromLTRB(20, 8, 20, pad.bottom + 10),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text('Remindify needs notifications to reach you when the app is closed.', style: Type.body.copyWith(color: Ground.of(context).faint)),
+                        Text(kIsWeb ? 'This is the web version. Reminders are saved in this browser and ring only while the page is open.' : 'Remindify needs notifications to reach you when the app is closed.', style: Type.body.copyWith(color: Ground.of(context).faint)),
                         const SizedBox(height: 18),
-                        BigButton('Turn on notifications', busy: _busy, onTap: () => _go(ask: true)),
+                        BigButton(kIsWeb ? 'Try a sample day' : 'Turn on notifications', busy: _busy, onTap: () => _go(ask: true)),
                         Press(
                           onTap: _busy ? null : () => _go(ask: false),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 16),
-                            child: Text('Not now', textAlign: TextAlign.center, style: Type.strong.copyWith(color: Ground.of(context).ink)),
+                            child: Text(kIsWeb ? 'Start empty' : 'Not now', textAlign: TextAlign.center, style: Type.strong.copyWith(color: Ground.of(context).ink)),
                           ),
                         ),
                       ]),

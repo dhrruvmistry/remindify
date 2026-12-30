@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../model/reminder.dart';
@@ -15,7 +16,7 @@ class FoundPlace {
 /// Location reminders and place search, done by the iPhone itself. Nothing goes to a third party.
 abstract final class Native {
   static const _channel = MethodChannel('remindify/native');
-  static bool get hasPlaces => Platform.isIOS;
+  static bool get hasPlaces => !kIsWeb && Platform.isIOS;
 
   static Future<List<FoundPlace>> search(String text) async {
     if (!hasPlaces) return const [];

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'data/alerts.dart';
@@ -86,7 +87,14 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           title: 'Remindify',
           debugShowCheckedModeBanner: false,
           theme: themeFor(_dark ? Ground.night : Ground.day),
-          builder: (context, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.6, child: child!),
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              // A browser has no status bar, so leave the room one would take.
+              data: kIsWeb ? media.copyWith(padding: media.padding.copyWith(top: media.padding.top + 22, bottom: media.padding.bottom + 8)) : media,
+              child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.6, child: child!),
+            );
+          },
           home: ListenableBuilder(
             listenable: widget.store,
             builder: (context, _) => widget.store.settings.welcomed ? Home(key: _home) : const Welcome(),
