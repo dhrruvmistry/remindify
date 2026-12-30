@@ -1,5 +1,7 @@
 #!/bin/sh
 # Builds the web version and publishes it to Vercel.
+# This is the only way to publish: vercel.json turns off publishing on push,
+# because Vercel can't build Flutter and would replace the site with the source.
 set -e
 cd "$(dirname "$0")"
 flutter build web --release --no-web-resources-cdn
